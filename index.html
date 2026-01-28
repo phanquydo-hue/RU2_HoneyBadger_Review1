@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Liệu Tương Tác - Reading & Vocabulary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .highlight {
+            background-color: #fef08a; /* Yellow-200 */
+            border-bottom: 2px solid #eab308; /* Yellow-500 */
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 0 2px;
+            border-radius: 3px;
+            font-weight: 500;
+            color: #422006;
+            position: relative;
+        }
+        .highlight:hover { background-color: #fde047; color: #000; transform: translateY(-1px); }
+        .highlight:active { transform: translateY(1px); background-color: #fbbf24; }
+        
+        .tooltip {
+            visibility: hidden;
+            position: absolute;
+            z-index: 100;
+            background-color: #1e293b;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            max-width: 280px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.2s;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(10px);
+        }
+        
+        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 700; background-color: #eff6ff; }
+        .lang-btn-active { background-color: #2563eb; color: white; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3); }
+        
+        .reading-text p { margin-bottom: 1.5rem; line-height: 1.8; text-align: justify; }
+        
+        /* Bilingual Styling */
+        .bilingual-pair { 
+            display: block; 
+            margin-bottom: 1.5rem; 
+            padding-bottom: 1rem;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .bilingual-pair:last-child { border-bottom: none; }
+        .bilingual-en { color: #1e3a8a; font-weight: 500; margin-bottom: 0.5rem; }
+        .bilingual-vn { color: #475569; font-style: italic; font-size: 0.95rem; line-height: 1.6; }
+
+        /* Quiz Styles */
+        .quiz-block { transition: all 0.3s; }
+        .quiz-block:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+
+        /* Vocab Button */
+        .speak-btn {
+            opacity: 0.6;
+            transition: all 0.2s;
+        }
+        .speak-btn:hover {
+            opacity: 1;
+            transform: scale(1.1);
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body class="p-3 md:p-6 min-h-screen">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden min-h-[90vh] flex flex-col">
+        <!-- Header & Lesson Selector -->
+        <div class="bg-gradient-to-r from-slate-800 to-slate-900 p-6 md:p-8 text-white shadow-lg relative overflow-hidden">
+            <!-- Decorative circle -->
+            <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/5 blur-3xl"></div>
+            
+            <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div>
+                    <div class="text-blue-400 text-sm font-bold tracking-wider mb-1 uppercase">IELTS Reading & Vocabulary</div>
+                    <h1 id="lesson-title" class="text-3xl md:text-4xl font-bold">The Honey Badger</h1>
+                    <p class="text-slate-400 mt-2 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <select id="lesson-select" onchange="changeLesson()" class="bg-slate-700 text-white border-none rounded px-3 py-1 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer hover:bg-slate-600 transition">
+                            <option value="honeyBadger">Bài 2: The Honey Badger (Lửng Mật Ong)</option>
+                            <option value="secondHome">Bài 1: A Second Home (Nhà Thứ Hai)</option>
+                        </select>
+                    </p>
+                </div>
+                
+                <!-- Language Switcher -->
+                <div class="flex bg-slate-700/50 p-1 rounded-xl backdrop-blur-md border border-white/10">
+                    <button onclick="setMode('en')" id="btn-en" class="px-5 py-2.5 rounded-lg transition text-sm font-semibold hover:bg-white/5">English</button>
+                    <button onclick="setMode('vn')" id="btn-vn" class="px-5 py-2.5 rounded-lg transition text-sm font-semibold hover:bg-white/5">Tiếng Việt</button>
+                    <button onclick="setMode('bi')" id="btn-bi" class="px-5 py-2.5 rounded-lg transition text-sm font-semibold lang-btn-active">Song Ngữ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex flex-col md:flex-row flex-1">
+            
+            <!-- Left Sidebar: Tabs (Desktop) -->
+            <div class="hidden md:flex flex-col w-64 bg-slate-50 border-r border-gray-200">
+                <button onclick="switchTab('reading')" id="tab-reading" class="p-5 text-left hover:bg-blue-50 transition border-l-4 border-transparent tab-active flex items-center gap-3">
+                    <i class="fa-solid fa-book-open text-lg"></i>
+                    <span class="font-medium">Bài Đọc</span>
+                </button>
+                <button onclick="switchTab('vocab')" id="tab-vocab" class="p-5 text-left hover:bg-blue-50 transition border-l-4 border-transparent text-gray-500 flex items-center gap-3">
+                    <i class="fa-solid fa-spell-check text-lg"></i>
+                    <span class="font-medium">Từ Vựng (List)</span>
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="p-5 text-left hover:bg-blue-50 transition border-l-4 border-transparent text-gray-500 flex items-center gap-3">
+                    <i class="fa-solid fa-pen-to-square text-lg"></i>
+                    <span class="font-medium">Luyện Tập</span>
+                </button>
+            </div>
+
+            <!-- Mobile Tabs -->
+            <div class="flex md:hidden border-b bg-white sticky top-0 z-20 shadow-sm">
+                <button onclick="switchTab('reading')" id="tab-reading-m" class="flex-1 py-4 text-center tab-active text-sm">
+                    <i class="fa-solid fa-book-open mr-1"></i> Bài Đọc
+                </button>
+                <button onclick="switchTab('vocab')" id="tab-vocab-m" class="flex-1 py-4 text-center text-gray-500 text-sm">
+                    <i class="fa-solid fa-list mr-1"></i> Từ Vựng
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz-m" class="flex-1 py-4 text-center text-gray-500 text-sm">
+                    <i class="fa-solid fa-pen mr-1"></i> Luyện Tập
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 p-6 md:p-10 relative bg-white">
+                
+                <!-- Reading Section -->
+                <div id="section-reading" class="max-w-3xl mx-auto">
+                    <div id="reading-content" class="reading-text text-lg text-slate-800">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+
+                <!-- Vocab List Section -->
+                <div id="section-vocab" class="hidden max-w-4xl mx-auto">
+                    <h2 class="text-2xl font-bold mb-6 text-slate-800 border-l-4 border-blue-500 pl-4">Danh sách Từ Vựng</h2>
+                    <p class="text-sm text-gray-500 mb-4 italic"><i class="fa-solid fa-volume-high mr-1"></i> Bấm vào biểu tượng loa để nghe phát âm.</p>
+                    <div class="overflow-hidden rounded-xl border border-gray-200 shadow-sm">
+                        <table class="w-full text-left border-collapse bg-white">
+                            <thead class="bg-slate-100 text-slate-600 uppercase text-xs font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4 border-b">English</th>
+                                    <th class="p-4 border-b hidden sm:table-cell">Phonetic</th>
+                                    <th class="p-4 border-b">Vietnamese</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vocab-list-body" class="divide-y divide-gray-100">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Quiz Section -->
+                <div id="section-quiz" class="hidden max-w-3xl mx-auto">
+                    <div class="bg-amber-50 p-6 rounded-xl border border-amber-200 mb-8 flex gap-4 items-start">
+                        <i class="fa-solid fa-clipboard-question text-amber-500 text-2xl mt-1"></i>
+                        <div>
+                            <h3 class="font-bold text-amber-800 text-lg">Bài tập Luyện tập</h3>
+                            <p class="text-amber-700/80">Hoàn thành các câu hỏi dưới đây để kiểm tra mức độ hiểu bài và ghi nhớ từ vựng.</p>
+                        </div>
+                    </div>
+
+                    <div id="quiz-container" class="space-y-6">
+                        <!-- Dynamic Quiz -->
+                    </div>
+
+                    <div class="mt-12 pt-8 border-t flex flex-col items-center">
+                        <button onclick="gradeQuiz()" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-12 py-4 rounded-full font-bold shadow-lg hover:shadow-xl hover:translate-y-[-2px] transition active:translate-y-[1px]">
+                            Nộp Bài & Xem Điểm
+                        </button>
+                        <div id="final-score" class="mt-6 text-center hidden animate-bounce"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tooltip -->
+        <div id="tooltip" class="tooltip"></div>
+    </div>
+
+    <!-- Data & Logic -->
+    <script>
+        // --- DATA SOURCE ---
+        const lessons = {
+            honeyBadger: {
+                title: "The Honey Badger",
+                content: [
+                    {
+                        en: "It looks <span class='highlight' data-w='harmless'>harmless</span> and <span class='highlight' data-w='vulnerable'>vulnerable</span>. But the <span class='highlight' data-w='honeyBadger'>honey badger</span> is <span class='highlight' data-w='fearless'>afraid of nothing</span>... and will attack and eat almost anything.",
+                        vn: "Trông chúng có vẻ <span class='highlight' data-w='harmless'>vô hại</span> và <span class='highlight' data-w='vulnerable'>dễ bị tổn thương</span>. Nhưng <span class='highlight' data-w='honeyBadger'>lửng mật ong</span> <span class='highlight' data-w='fearless'>không sợ bất cứ thứ gì</span>... và sẽ tấn công và ăn hầu hết mọi thứ."
+                    },
+                    {
+                        en: "The honey badger (Melivora capensis), is an African and south-Asian mammal that has a <span class='highlight' data-w='reputation'>reputation for</span> being one of the world's most <span class='highlight' data-w='fearless'>fearless</span> animals, despite its small size. And in spite of its <span class='highlight' data-w='gentle'>gentle-sounding name</span>, it is also one of its most <span class='highlight' data-w='aggressive'>aggressive</span>. Honey badgers have been known to attack lions, buffalo, and snakes <span class='highlight' data-w='threeTimes'>three times their size</span>. Even humans are not safe from a honey badger if it thinks the human will attack or harm it. They are also <span class='highlight' data-w='tough'>extremely tough creatures</span>, and can <span class='highlight' data-w='recover'>recover quickly from injuries</span> that would kill most other animals.",
+                        vn: "Lửng mật ong (Melivora capensis) là một loài động vật có vú ở châu Phi và Nam Á, <span class='highlight' data-w='reputation'>nổi tiếng là</span> một trong những loài động vật <span class='highlight' data-w='fearless'>gan dạ (không sợ hãi)</span> nhất thế giới, bất chấp kích thước nhỏ bé của nó. Và bất chấp cái <span class='highlight' data-w='gentle'>tên nghe có vẻ hiền lành</span>, nó cũng là một trong những loài <span class='highlight' data-w='aggressive'>hung dữ</span> nhất. Lửng mật ong được biết đến là đã tấn công sư tử, trâu rừng và rắn <span class='highlight' data-w='threeTimes'>lớn gấp ba lần kích thước</span> của chúng. Ngay cả con người cũng không an toàn trước lửng mật ong nếu nó nghĩ rằng con người sẽ tấn công hoặc làm hại nó. Chúng cũng là những <span class='highlight' data-w='tough'>sinh vật cực kỳ dẻo dai</span> và có thể <span class='highlight' data-w='recover'>hồi phục nhanh chóng sau những vết thương</span> mà hầu hết các loài động vật khác không thể chịu đựng được."
+                    },
+                    {
+                        en: "<span class='highlight' data-w='firstGlance'>At first glance</span>, honey badgers look like the common European badger. They are usually between 75cm and 1 metre long, although males are about twice the size of females. They are <span class='highlight' data-w='recognisable'>instantly recognisable</span> by <span class='highlight' data-w='stripes'>grey and white stripes</span> that <span class='highlight' data-w='extend'>extend from</span> the top of the head to the tail. Closer inspection, which is probably not a wise thing to do, reveals <span class='highlight' data-w='pointedTeeth'>pointed teeth</span>, and <span class='highlight' data-w='claws'>sharp front claws</span> which can be four centimetres in length.",
+                        vn: "<span class='highlight' data-w='firstGlance'>Thoạt nhìn</span>, lửng mật ong trông giống như lửng châu Âu thông thường. Chúng thường dài từ 75cm đến 1 mét, mặc dù con đực lớn gấp đôi con cái. Chúng dễ dàng <span class='highlight' data-w='recognisable'>được nhận biết ngay</span> bởi các <span class='highlight' data-w='stripes'>sọc xám và trắng</span> <span class='highlight' data-w='extend'>kéo dài từ</span> đỉnh đầu đến đuôi. Quan sát kỹ hơn, điều mà có lẽ không phải là một việc khôn ngoan, sẽ cho thấy <span class='highlight' data-w='pointedTeeth'>hàm răng nhọn</span> và <span class='highlight' data-w='claws'>móng vuốt phía trước sắc bén</span>, có thể dài tới bốn centimet."
+                    },
+                    {
+                        en: "Honey badgers are <span class='highlight' data-w='meatEating'>meat-eating animals</span> with an <span class='highlight' data-w='variedDiet'>extremely varied diet</span>. They mainly eat a range of <span class='highlight' data-w='smallCreatures'>small creatures</span> like beetles, lizards and birds, but will also catch <span class='highlight' data-w='reptiles'>larger reptiles</span> like snakes and small crocodiles. Some mammals, such as foxes, antelope and wild cats also <span class='highlight' data-w='formPart'>form part of their diet</span>.",
+                        vn: "Lửng mật là <span class='highlight' data-w='meatEating'>động vật ăn thịt</span> với <span class='highlight' data-w='variedDiet'>chế độ ăn vô cùng đa dạng</span>. Chúng chủ yếu ăn nhiều loại <span class='highlight' data-w='smallCreatures'>sinh vật nhỏ</span> như bọ cánh cứng, thằn lằn và chim, nhưng cũng bắt cả các loài <span class='highlight' data-w='reptiles'>bò sát lớn hơn</span> như rắn và cá sấu nhỏ. Một số loài động vật có vú, chẳng hạn như cáo, linh dương và mèo rừng cũng <span class='highlight' data-w='formPart'>là một phần trong chế độ ăn</span> của chúng."
+                    },
+                    {
+                        en: "The badgers <span class='highlight' data-w='locate'>locate their prey</span> mainly using their <span class='highlight' data-w='smell'>excellent sense of smell</span>, and <span class='highlight' data-w='catchPrey'>catch most of their prey</span> through <span class='highlight' data-w='digging'>digging</span>. During a 24-hour period, they may dig as many as fifty holes, and travel more than 40 kilometres. They are also <span class='highlight' data-w='climbers'>good climbers</span>, and can easily climb very tall trees to <span class='highlight' data-w='stealEggs'>steal eggs from birds' nests</span>, or catch other <span class='highlight' data-w='treeDwelling'>tree-dwelling creatures</span>.",
+                        vn: "Lửng mật <span class='highlight' data-w='locate'>định vị con mồi</span> chủ yếu bằng <span class='highlight' data-w='smell'>khứu giác tuyệt vời</span> của chúng, và <span class='highlight' data-w='catchPrey'>bắt hầu hết con mồi</span> bằng cách <span class='highlight' data-w='digging'>đào bới</span>. Trong vòng 24 giờ, chúng có thể đào tới năm mươi cái hố và di chuyển hơn 40 km. Chúng cũng là những <span class='highlight' data-w='climbers'>kẻ leo trèo giỏi</span>, và có thể dễ dàng leo lên những cây rất cao để <span class='highlight' data-w='stealEggs'>ăn trộm trứng từ tổ chim</span> hoặc bắt các <span class='highlight' data-w='treeDwelling'>sinh vật sống trên cây</span> khác."
+                    },
+                    {
+                        en: "As their name suggests, honey badgers have always been <span class='highlight' data-w='associated'>associated with</span> honey, although they do not actually eat it. It is the <span class='highlight' data-w='nutritious'>highly nutritious bee eggs</span> (called 'brood') that they prefer, and they will do anything to find it. They usually <span class='highlight' data-w='damage'>cause a lot of damage</span> to the hive in the process, and for this reason, humans are one of their <span class='highlight' data-w='predators'>main predators</span>. Bee-keepers will often <span class='highlight' data-w='traps'>set special traps</span> for honey badgers, to <span class='highlight' data-w='protect'>protect their hives</span>.",
+                        vn: "Như tên gọi của chúng, lửng mật luôn được <span class='highlight' data-w='associated'>gắn liền với</span> mật ong, mặc dù chúng thực sự không ăn mật ong. Chúng thích <span class='highlight' data-w='nutritious'>trứng ong giàu dinh dưỡng</span> (gọi là 'ấu trùng') hơn, và chúng sẽ làm bất cứ điều gì để tìm thấy chúng. Chúng thường <span class='highlight' data-w='damage'>gây ra rất nhiều thiệt hại</span> cho tổ ong trong quá trình này, và vì lý do đó, con người là một trong những <span class='highlight' data-w='predators'>kẻ săn mồi chính</span> của chúng. Những người nuôi ong thường <span class='highlight' data-w='traps'>đặt bẫy đặc biệt</span> dành cho lửng mật để <span class='highlight' data-w='protect'>bảo vệ tổ ong</span> của họ."
+                    },
+                    {
+                        en: "One of the most <span class='highlight' data-w='fascinating'>fascinating aspects</span> of the honey badger is its <span class='highlight' data-w='relationship'>working relationship</span> with a bird called the <span class='highlight' data-w='honeyguide'>greater honeyguide</span>. This bird <span class='highlight' data-w='deliberately'>deliberately</span> guides the badger to beehives, then waits while the badger breaks into the hive and extracts the brood. The two creatures, bird and mammal, then share the brood between them.",
+                        vn: "Một trong những <span class='highlight' data-w='fascinating'>khía cạnh hấp dẫn</span> nhất của lửng mật là <span class='highlight' data-w='relationship'>mối quan hệ cộng sinh</span> với một loài chim có tên là <span class='highlight' data-w='honeyguide'>chim dẫn đường mật lớn</span>. Loài chim này <span class='highlight' data-w='deliberately'>cố tình</span> dẫn lửng đến các tổ ong, sau đó chờ đợi trong khi lửng phá vỡ tổ và lấy trứng. Hai sinh vật, chim và động vật có vú, sau đó chia sẻ trứng với nhau."
+                    }
+                ],
+                vocab: {
+                    "honeyBadger": { en: "Honey badger", ipa: "/'hʌni bædʒə/", vn: "Lửng mật", def: "A fearless mammal from Africa and Asia." },
+                    "harmless": { en: "Harmless", ipa: "/'hɑːmləs/", vn: "Vô hại", def: "Not able or likely to cause harm." },
+                    "vulnerable": { en: "Vulnerable", ipa: "/'vʌlnərəbl/", vn: "Dễ bị tổn thương", def: "Weak and easily hurt physically or emotionally." },
+                    "fearless": { en: "Fearless", ipa: "/'fiələs/", vn: "Không sợ hãi, gan dạ", def: "Not afraid of anything." },
+                    "aggressive": { en: "Aggressive", ipa: "/ə'gresiv/", vn: "Hung dữ", def: "Ready to attack or confront." },
+                    "reputation": { en: "Have a reputation for", ipa: "/repju'teiʃn/", vn: "Có tiếng là...", def: "Known by many people for a particular quality." },
+                    "gentle": { en: "Gentle-sounding name", ipa: "/'dʒentl/", vn: "Cái tên nghe hiền lành", def: "A name that sounds kind and calm." },
+                    "threeTimes": { en: "Three times their size", ipa: "/θri: taimz/", vn: "Lớn gấp 3 lần", def: "Much larger than themselves." },
+                    "tough": { en: "Extremely tough", ipa: "/tʌf/", vn: "Cực kỳ dẻo dai/bền bỉ", def: "Strong enough to withstand adverse conditions." },
+                    "recover": { en: "Recover quickly", ipa: "/ri'kʌvə/", vn: "Hồi phục nhanh", def: "To get well again after injury." },
+                    "firstGlance": { en: "At first glance", ipa: "/glɑːns/", vn: "Thoạt nhìn", def: "When you look at something for the first time." },
+                    "recognisable": { en: "Instantly recognisable", ipa: "/'rekəgnaizəbl/", vn: "Dễ dàng nhận ra ngay", def: "Easy to know or identify." },
+                    "stripes": { en: "Grey and white stripes", ipa: "/straips/", vn: "Sọc xám trắng", def: "Long narrow lines of color." },
+                    "extend": { en: "Extend from... to...", ipa: "/ik'stend/", vn: "Kéo dài từ... đến...", def: "To reach or stretch." },
+                    "pointedTeeth": { en: "Pointed teeth", ipa: "/'pɔintid/", vn: "Răng nhọn", def: "Teeth with a sharp tip." },
+                    "claws": { en: "Sharp front claws", ipa: "/klɔːz/", vn: "Móng vuốt trước sắc bén", def: "Curved pointed nails on an animal's paw." },
+                    "meatEating": { en: "Meat-eating animals", ipa: "/mi:t 'i:tiŋ/", vn: "Động vật ăn thịt", def: "Carnivores." },
+                    "variedDiet": { en: "Varied diet", ipa: "/'veərid/", vn: "Chế độ ăn đa dạng", def: "Eating many different types of food." },
+                    "smallCreatures": { en: "Small creatures", ipa: "/'kri:tʃəz/", vn: "Sinh vật nhỏ", def: "Little animals/insects." },
+                    "reptiles": { en: "Larger reptiles", ipa: "/'reptailz/", vn: "Bò sát lớn", def: "Cold-blooded animals like snakes, lizards." },
+                    "formPart": { en: "Form part of their diet", ipa: "/fɔ:m pɑ:t/", vn: "Là một phần chế độ ăn", def: "Are eaten by them." },
+                    "locate": { en: "Locate their prey", ipa: "/ləu'keit/", vn: "Định vị con mồi", def: "To find where the prey is." },
+                    "smell": { en: "Sense of smell", ipa: "/sens/", vn: "Khứu giác", def: "Ability to smell things." },
+                    "catchPrey": { en: "Catch prey", ipa: "/kætʃ prei/", vn: "Bắt mồi", def: "Capture animals for food." },
+                    "digging": { en: "Digging", ipa: "/'digiŋ/", vn: "Đào bới", def: "Breaking up earth with claws." },
+                    "climbers": { en: "Good climbers", ipa: "/'klaiməz/", vn: "Leo trèo giỏi", def: "Able to go up trees well." },
+                    "stealEggs": { en: "Steal eggs", ipa: "/sti:l/", vn: "Trộm trứng", def: "Take eggs without permission." },
+                    "treeDwelling": { en: "Tree-dwelling creatures", ipa: "/dweliŋ/", vn: "Sinh vật sống trên cây", def: "Animals that live in trees." },
+                    "associated": { en: "Associated with", ipa: "/ə'səusieitid/", vn: "Gắn liền với", def: "Connected with." },
+                    "nutritious": { en: "Highly nutritious", ipa: "/nju:'triʃəs/", vn: "Giàu dinh dưỡng", def: "Containing many substances needed for life and growth." },
+                    "damage": { en: "Cause damage", ipa: "/'dæmidʒ/", vn: "Gây thiệt hại", def: "Harm or injury." },
+                    "predators": { en: "Main predators", ipa: "/'predətəz/", vn: "Kẻ săn mồi chính", def: "Animals that kill and eat other animals." },
+                    "traps": { en: "Set special traps", ipa: "/træps/", vn: "Đặt bẫy", def: "Devices for catching animals." },
+                    "protect": { en: "Protect their hives", ipa: "/prə'tekt/", vn: "Bảo vệ tổ ong", def: "Keep safe from harm." },
+                    "fascinating": { en: "Fascinating aspects", ipa: "/'fæsineitiŋ/", vn: "Khía cạnh thú vị", def: "Extremely interesting parts." },
+                    "relationship": { en: "Working relationship", ipa: "/ri'leiʃnʃip/", vn: "Mối quan hệ hợp tác", def: "Connection between two things." },
+                    "honeyguide": { en: "Greater honeyguide", ipa: "/'hʌnigaid/", vn: "Chim dẫn đường mật", def: "A type of bird that leads badgers to honey." },
+                    "deliberately": { en: "Deliberately", ipa: "/di'libərətli/", vn: "Cố ý", def: "Intentionally, on purpose." }
+                },
+                quiz: [
+                    // Sentence Completion (From PDF)
+                    { q: "Although they are not big animals, honey badgers are fearless, ____ and tough.", a: "aggressive", type: "fitb" },
+                    { q: "Honey badgers will attack ____ if they need to protect themselves.", a: "humans", type: "fitb", accept: ["humans", "larger animals", "lions"] },
+                    { q: "The pattern and colours on the honey badger's back make it ____.", a: "instantly recognisable", type: "fitb" },
+                    { q: "The food they eat is meat based and ____.", a: "extremely varied", type: "fitb" },
+                    { q: "____ form the biggest part of a honey badger's diet.", a: "small creatures", type: "fitb" },
+                    { q: "Honey badgers find the creatures they eat by their ____.", a: "excellent sense of smell", type: "fitb", accept: ["sense of smell", "smell"] },
+                    { q: "____ are often used to catch honey badgers which attack beehives.", a: "special traps", type: "fitb", accept: ["traps"] },
+                    { q: "For one particular type of food, the honey badger has a ____ with another creature.", a: "working relationship", type: "fitb", accept: ["relationship"] },
+                    
+                    // Comprehension & Vocab (Added)
+                    { q: "Which animal is NOT mentioned as part of the honey badger's diet?", options: ["Beetles", "Snakes", "Antelope", "Honey"], a: 3, type: "mc" },
+                    { q: "Why do beekeepers dislike honey badgers?", options: ["They eat the honey", "They destroy the hives", "They scare the bees", "They eat the birds"], a: 1, type: "mc" },
+                    { q: "What is 'brood'?", options: ["Bee eggs", "Honey", "A type of badger", "A trap"], a: 0, type: "mc" },
+                    { q: "Synonym of 'Fearless'?", options: ["Scared", "Brave", "Weak", "Slow"], a: 1, type: "mc" },
+                    { q: "True or False: Male honey badgers are twice the size of females.", a: "true", type: "fitb" },
+                    { q: "True or False: Honey badgers locate prey mainly by sight.", a: "false", type: "fitb" },
+                    { q: "What covers the honey badger's back?", options: ["Brown spots", "Grey and white stripes", "Black fur only", "Red markings"], a: 1, type: "mc" },
+                    { q: "Translate to Vietnamese: 'Digging'", options: ["Leo trèo", "Đào bới", "Bơi lội", "Bay"], a: 1, type: "mc" },
+                    { q: "Translate to English: 'Dễ bị tổn thương'", options: ["Tough", "Aggressive", "Vulnerable", "Gentle"], a: 2, type: "mc" },
+                    { q: "The Greater Honeyguide is a type of ____.", options: ["Mammal", "Reptile", "Insect", "Bird"], a: 3, type: "mc" },
+                    { q: "Honey badgers are good climbers. (True/False)", a: "true", type: "fitb" }
+                ]
+            },
+            secondHome: {
+                title: "A Second Home",
+                content: [
+                    {
+                        en: "I remember the first time <span class='highlight' data-w='leavingHome'>leaving home</span>, I felt I would never be able to <span class='highlight' data-w='feelAtHome'>feel at home</span> anywhere else but in my own house. Nowhere else had my parents, my <span class='highlight' data-w='annoying'>annoying younger brother</span> and my cat Tilly.",
+                        vn: "Tôi nhớ lần đầu tiên <span class='highlight' data-w='leavingHome'>rời xa nhà</span>, tôi cảm thấy mình sẽ không bao giờ có thể cảm thấy <span class='highlight' data-w='feelAtHome'>như ở nhà</span> ở bất cứ nơi nào khác ngoài chính ngôi nhà của mình. Không nơi nào khác có bố mẹ tôi, <span class='highlight' data-w='annoying'>cậu em trai phiền phức</span> của tôi và con mèo Tilly của tôi."
+                    },
+                    {
+                        en: "Nowhere else smelled like my home - the smell of my mother's <span class='highlight' data-w='roastChicken'>roast chicken</span> in the oven and the <span class='highlight' data-w='saltySeaweed'>salty seaweed</span> drifting from the nearby beach. The sound of gulls <span class='highlight' data-w='squawking'>squawking</span> was the sound of home. Nowhere else could I feel so relaxed that I could <span class='highlight' data-w='feetUp'>put my feet up</span> and look at the <span class='highlight' data-w='flickering'>flickering fire</span>, dreaming of the future.",
+                        vn: "Không nơi nào có mùi như nhà tôi - mùi <span class='highlight' data-w='roastChicken'>gà quay</span> của mẹ tôi trong lò nướng và mùi <span class='highlight' data-w='saltySeaweed'>rong biển mặn mòi</span> thoang thoảng từ bãi biển gần đó. Tiếng chim mòng biển <span class='highlight' data-w='squawking'>kêu quang quác</span> là âm thanh của nhà. Không nơi nào khác tôi có thể cảm thấy thoải mái đến mức <span class='highlight' data-w='feetUp'>gác chân lên</span> và nhìn vào <span class='highlight' data-w='flickering'>ngọn lửa bập bùng</span>, mơ về tương lai."
+                    },
+                    {
+                        en: "I was 15 when I first went away on a school trip to Germany. I was <span class='highlight' data-w='nervous'>nervous</span> about this. I knew the house wouldn't be as comfortable, the family wouldn't be as <span class='highlight' data-w='kind'>kind</span>, and I knew I would experience three weeks of being <span class='highlight' data-w='homesick'>homesick</span>.",
+                        vn: "Tôi 15 tuổi khi lần đầu tiên xa nhà trong chuyến đi học đến Đức. Tôi <span class='highlight' data-w='nervous'>lo lắng</span> về điều này. Tôi biết ngôi nhà tôi đến sẽ không thoải mái như nhà mình, gia đình sẽ không <span class='highlight' data-w='kind'>tốt bụng</span> như vậy, và tôi biết mình sẽ trải qua ba tuần <span class='highlight' data-w='homesick'>nhớ nhà</span>."
+                    },
+                    {
+                        en: "Suddenly I heard my name called and the name of my <span class='highlight' data-w='exchangeFriend'>exchange friend</span>, Brigitte Schmitt. A pretty blonde girl stepped forward, <span class='highlight' data-w='smilingBroadly'>smiling broadly</span>. Behind her were her parents, a <span class='highlight' data-w='pleasantCouple'>pleasant couple</span> who were also smiling.",
+                        vn: "Bất ngờ tôi nghe thấy tên mình được gọi và tên của <span class='highlight' data-w='exchangeFriend'>người bạn trao đổi</span> của tôi, Brigitte Schmitt. Một cô gái tóc vàng xinh xắn bước tới, <span class='highlight' data-w='smilingBroadly'>mỉm cười rạng rỡ</span>. Đằng sau cô là bố mẹ cô, một <span class='highlight' data-w='pleasantCouple'>cặp vợ chồng dễ mến</span> cũng đang mỉm cười."
+                    },
+                    {
+                        en: "I spent three happy weeks with the Schmitt family. Brigitte had an older brother, Hendrik, and a younger sister, Lisa. They had two cats, Ping and Pong, who often sat on my lap while I looked at the fire in the evening. The whole family was kind and <span class='highlight' data-w='hospitable'>hospitable</span>.",
+                        vn: "Tôi đã trải qua ba tuần hạnh phúc với gia đình Schmitt. Brigitte có một người anh trai, Hendrik, và một người em gái, Lisa. Họ có hai con mèo, Ping và Pong, thường ngồi trên đùi tôi khi tôi nhìn vào lò sưởi vào buổi tối. Cả gia đình đều tốt bụng và <span class='highlight' data-w='hospitable'>hiếu khách</span>."
+                    },
+                    {
+                        en: "My room was <span class='highlight' data-w='cozy'>cozy</span> and pleasant, looking out over the forest. The <span class='highlight' data-w='freshSmell'>fresh smell</span> of trees and <span class='highlight' data-w='bakedApples'>baked apples</span> in the oven became familiar and comforting, just like the scent of my own home. During those three weeks, I learned that you can feel at home anywhere where people <span class='highlight' data-w='treatWell'>treat you well</span>.",
+                        vn: "Phòng của tôi <span class='highlight' data-w='cozy'>ấm cúng</span> và dễ chịu, nhìn ra khu rừng. <span class='highlight' data-w='freshSmell'>Mùi thơm tươi mát</span> của cây cối và <span class='highlight' data-w='bakedApples'>táo nướng</span> trong lò trở nên quen thuộc và dễ chịu, giống như mùi hương của nhà mình. Trong ba tuần đó, tôi đã học được rằng bạn có thể cảm thấy như ở nhà ở bất cứ nơi nào mà mọi người <span class='highlight' data-w='treatWell'>đối xử tốt với bạn</span>."
+                    },
+                    {
+                        en: "Later that year, Brigitte came to stay with me in England. I <span class='highlight' data-w='gaveUpRoom'>gave up my room</span> for her and moved in with my brother. I cleared space for her clothes and put fresh flowers in a vase beside the bed.",
+                        vn: "Cuối năm đó, Brigitte đến ở cùng tôi tại Anh. Tôi <span class='highlight' data-w='gaveUpRoom'>nhường phòng</span> cho cô ấy và chuyển đến ở với anh trai. Tôi dọn dẹp chỗ để quần áo của cô ấy và cắm hoa tươi vào bình bên cạnh giường."
+                    },
+                    {
+                        en: "I asked my mother to make her famous roast chicken and an apple pie so our guest would feel at home. We made a <span class='highlight' data-w='welcomeBanner'>welcome banner</span> and hung it on the front door. I did everything I could to help Brigitte feel at home with us. By then, I understood the importance of a <span class='highlight' data-w='warmWelcome'>warm welcome</span>.",
+                        vn: "Tôi nhờ mẹ làm món gà quay nổi tiếng của bà và một chiếc bánh táo để khách cảm thấy như ở nhà. Chúng tôi làm một tấm <span class='highlight' data-w='welcomeBanner'>biểu ngữ chào mừng</span> và treo lên cửa trước. Tôi đã làm mọi thứ có thể để giúp Brigitte cảm thấy thoải mái như ở nhà với chúng tôi. Lúc này tôi đã hiểu tầm quan trọng của một sự <span class='highlight' data-w='warmWelcome'>chào đón nồng nhiệt</span>."
+                    }
+                ],
+                vocab: {
+                    "leavingHome": { en: "Leaving home", ipa: "", vn: "Rời xa nhà", def: "Go away from home." },
+                    "feelAtHome": { en: "Feel at home", ipa: "", vn: "Như ở nhà", def: "Comfortable and relaxed." },
+                    "annoying": { en: "Annoying", ipa: "/ə'nɔiiŋ/", vn: "Phiền phức", def: "Causing irritation." },
+                    "roastChicken": { en: "Roast chicken", ipa: "", vn: "Gà quay", def: "Chicken cooked in oven." },
+                    "saltySeaweed": { en: "Salty seaweed", ipa: "", vn: "Rong biển mặn", def: "Sea plant with salt taste." },
+                    "squawking": { en: "Squawking", ipa: "/skwɔ:kiŋ/", vn: "Kêu quang quác", def: "Loud harsh noise." },
+                    "feetUp": { en: "Put feet up", ipa: "", vn: "Gác chân lên (thư giãn)", def: "Relax completely." },
+                    "flickering": { en: "Flickering", ipa: "/'flikəriŋ/", vn: "Bập bùng", def: "Shining unsteadily." },
+                    "nervous": { en: "Nervous", ipa: "/'nə:vəs/", vn: "Lo lắng", def: "Anxious." },
+                    "kind": { en: "Kind", ipa: "/kaind/", vn: "Tốt bụng", def: "Friendly and generous." },
+                    "homesick": { en: "Homesick", ipa: "/'həumsik/", vn: "Nhớ nhà", def: "Sad missing home." },
+                    "exchangeFriend": { en: "Exchange friend", ipa: "", vn: "Bạn trao đổi", def: "Student from exchange program." },
+                    "smilingBroadly": { en: "Smiling broadly", ipa: "", vn: "Cười rạng rỡ", def: "Big smile." },
+                    "pleasantCouple": { en: "Pleasant couple", ipa: "", vn: "Cặp đôi dễ mến", def: "Nice husband and wife." },
+                    "hospitable": { en: "Hospitable", ipa: "/hɔ'spitəbl/", vn: "Hiếu khách", def: "Welcoming to guests." },
+                    "cozy": { en: "Cozy", ipa: "/'kəuzi/", vn: "Ấm cúng", def: "Warm and comfortable." },
+                    "freshSmell": { en: "Fresh smell", ipa: "", vn: "Mùi tươi mát", def: "Clean scent." },
+                    "bakedApples": { en: "Baked apples", ipa: "", vn: "Táo nướng", def: "Apples cooked in oven." },
+                    "treatWell": { en: "Treat you well", ipa: "", vn: "Đối xử tốt", def: "Behave kindly." },
+                    "gaveUpRoom": { en: "Gave up my room", ipa: "", vn: "Nhường phòng", def: "Sacrifice room for other." },
+                    "welcomeBanner": { en: "Welcome banner", ipa: "", vn: "Biểu ngữ chào mừng", def: "Sign to welcome someone." },
+                    "warmWelcome": { en: "Warm welcome", ipa: "", vn: "Chào đón nồng nhiệt", def: "Friendly greeting." }
+                },
+                quiz: [
+                    { q: "What does 'homesick' mean?", options: ["Feeling sick at home", "Feeling sad being away from home", "Hating your house", "Missing your school"], a: 1, type: "mc" },
+                    { q: "Which sound did the author associate with home?", options: ["Dog barking", "Car engines", "Gulls squawking", "Music playing"], a: 2, type: "mc" },
+                    { q: "What is the synonym of 'smiling broadly'?", options: ["Grinning widely", "Crying loudly", "Looking angry", "Sleeping"], a: 0, type: "mc" },
+                    { q: "The author felt ____ when first leaving for Germany.", options: ["Excited", "Nervous", "Angry", "Bored"], a: 1, type: "mc" },
+                    { q: "Where did the smell of salty seaweed come from?", options: ["The kitchen", "The mountains", "The nearby beach", "The garden"], a: 2, type: "mc" },
+                    { q: "I felt I would never be able to feel ____ at home anywhere else.", a: "at", type: "fitb" },
+                    { q: "My mother was cooking roast ____ in the oven.", a: "chicken", type: "fitb" },
+                    { q: "The fire was ____ in the fireplace.", a: "flickering", type: "fitb" },
+                    { q: "Brigitte was the author's ____ friend.", a: "exchange", type: "fitb" },
+                    { q: "The host family was very ____ and welcoming.", a: "kind", type: "fitb" },
+                    { q: "Dịch sang tiếng Anh: 'Gác chân lên (thư giãn)'", a: "put my feet up", type: "fitb" },
+                    { q: "Dịch sang tiếng Anh: 'Rời xa nhà'", a: "leaving home", type: "fitb" },
+                    { q: "Dịch sang tiếng Anh: 'Cặp vợ chồng dễ mến'", a: "pleasant couple", type: "fitb" },
+                    { q: "Dịch sang tiếng Anh: 'Rong biển mặn'", a: "salty seaweed", type: "fitb" },
+                    { q: "Dịch sang tiếng Anh: 'Hiếu khách'", a: "hospitable", type: "fitb" },
+                    { q: "The author's trip to Germany lasted for 3 months. (True/False)", a: "false", type: "fitb" },
+                    { q: "The author had a cat named Tilly. (True/False)", a: "true", type: "fitb" },
+                    { q: "Brigitte is from England. (True/False)", a: "false", type: "fitb" },
+                    { q: "The author's mother is famous for her roast chicken. (True/False)", a: "true", type: "fitb" },
+                    { q: "You can feel at home where people treat you well. (True/False)", a: "true", type: "fitb" }
+                ]
+            }
+        };
+
+        // --- SPEECH LOGIC ---
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                // Cancel any ongoing speech
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US'; // Set language to English US
+                utterance.rate = 0.9; // Slightly slower for learning
+                
+                // Optional: Select a specific voice if available
+                const voices = window.speechSynthesis.getVoices();
+                // Try to find a good English voice (e.g., Google US English)
+                const preferredVoice = voices.find(voice => voice.name.includes("Google US English") || voice.name.includes("Samantha"));
+                if (preferredVoice) {
+                    utterance.voice = preferredVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Trình duyệt của bạn không hỗ trợ tính năng phát âm này.");
+            }
+        }
+
+        // --- STATE & RENDER ---
+        let currentLessonId = 'honeyBadger';
+        let currentMode = 'bi';
+
+        function changeLesson() {
+            currentLessonId = document.getElementById('lesson-select').value;
+            const lesson = lessons[currentLessonId];
+            document.getElementById('lesson-title').innerText = lesson.title;
+            
+            // Reset state
+            document.getElementById('final-score').classList.add('hidden');
+            renderReading();
+            renderVocabList();
+            renderQuiz();
+            switchTab('reading');
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            ['en', 'vn', 'bi'].forEach(m => {
+                document.getElementById(`btn-${m}`).classList.remove('lang-btn-active');
+            });
+            document.getElementById(`btn-${mode}`).classList.add('lang-btn-active');
+            renderReading();
+        }
+
+        function renderReading() {
+            const container = document.getElementById('reading-content');
+            const content = lessons[currentLessonId].content;
+            let html = '';
+            
+            content.forEach(item => {
+                if (currentMode === 'en') {
+                    html += `<p class="mb-6">${item.en}</p>`;
+                } else if (currentMode === 'vn') {
+                    html += `<p class="mb-6">${item.vn}</p>`;
+                } else {
+                    html += `<div class="bilingual-pair group hover:bg-slate-50 transition p-2 rounded">
+                        <div class="bilingual-en text-lg">${item.en}</div>
+                        <div class="bilingual-vn">${item.vn}</div>
+                    </div>`;
+                }
+            });
+            container.innerHTML = html;
+            attachHighlights();
+        }
+
+        function attachHighlights() {
+            const tooltip = document.getElementById('tooltip');
+            const vocab = lessons[currentLessonId].vocab;
+
+            document.querySelectorAll('.highlight').forEach(el => {
+                const wordKey = el.getAttribute('data-w');
+                const data = vocab[wordKey];
+
+                if (!data) return;
+
+                // Add click event for speech
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevent bubbling
+                    speak(data.en);
+                });
+
+                el.addEventListener('mouseenter', (e) => {
+                    tooltip.innerHTML = `
+                        <div class="font-bold text-blue-300 text-lg mb-1">${data.en}</div>
+                        <div class="text-xs text-slate-400 mb-2 font-mono">${data.ipa || ''}</div>
+                        <div class="text-white border-t border-slate-600 pt-2 font-medium">${data.vn}</div>
+                        <div class="text-xs italic text-slate-400 mt-1">${data.def}</div>
+                        <div class="mt-2 text-[10px] text-blue-400 font-semibold bg-blue-900/30 px-2 py-1 rounded inline-block">
+                            <i class="fa-solid fa-volume-high mr-1"></i> Bấm để nghe
+                        </div>
+                    `;
+                    tooltip.style.visibility = 'visible';
+                    tooltip.style.opacity = '1';
+                });
+
+                el.addEventListener('mousemove', (e) => {
+                    tooltip.style.left = (e.pageX - 140) + 'px'; // Center roughly
+                    tooltip.style.top = (e.pageY + 20) + 'px';
+                });
+
+                el.addEventListener('mouseleave', () => {
+                    tooltip.style.visibility = 'hidden';
+                    tooltip.style.opacity = '0';
+                });
+            });
+        }
+
+        function renderVocabList() {
+            const tbody = document.getElementById('vocab-list-body');
+            const vocab = lessons[currentLessonId].vocab;
+            tbody.innerHTML = Object.values(vocab).map((v, i) => `
+                <tr class="hover:bg-blue-50 transition group">
+                    <td class="p-4 border-b font-medium text-blue-700 group-hover:text-blue-900">
+                        <div class="flex items-center justify-between">
+                            <span>${v.en}</span>
+                            <button onclick="speak('${v.en.replace(/'/g, "\\'")}')" class="speak-btn ml-3 p-2 rounded-full bg-blue-100 text-blue-500 hover:bg-blue-600 hover:text-white" title="Nghe phát âm">
+                                <i class="fa-solid fa-volume-high text-sm"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="p-4 border-b hidden sm:table-cell text-slate-500 font-mono text-sm">${v.ipa || ''}</td>
+                    <td class="p-4 border-b text-slate-700 font-medium">${v.vn}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            const questions = lessons[currentLessonId].quiz;
+            
+            container.innerHTML = questions.map((q, i) => {
+                let inputHtml = '';
+                if (q.type === 'mc') {
+                    inputHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${q.options.map((opt, oi) => `
+                            <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition select-none">
+                                <input type="radio" name="q${i}" value="${oi}" class="mr-3 w-4 h-4 text-blue-600 focus:ring-blue-500">
+                                <span class="text-slate-700">${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>`;
+                } else {
+                    inputHtml = `<input type="text" id="q-input-${i}" class="w-full sm:w-2/3 p-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition" placeholder="Nhập đáp án của bạn...">`;
+                }
+
+                return `
+                    <div class="quiz-block bg-white border border-gray-100 p-6 rounded-xl shadow-sm hover:shadow-md">
+                        <div class="flex gap-3 mb-4">
+                            <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-blue-100 text-blue-600 rounded-full font-bold text-sm">${i + 1}</span>
+                            <p class="font-semibold text-slate-800 text-lg pt-0.5">${q.q}</p>
+                        </div>
+                        <div class="ml-11">
+                            ${inputHtml}
+                            <div id="ans-${i}" class="mt-4 hidden p-3 rounded-lg text-sm font-medium"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function gradeQuiz() {
+            const questions = lessons[currentLessonId].quiz;
+            let score = 0;
+            
+            questions.forEach((q, i) => {
+                const ansDiv = document.getElementById(`ans-${i}`);
+                ansDiv.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'bg-green-50', 'text-green-700');
+                
+                let isCorrect = false;
+                let userAns = "";
+
+                if (q.type === 'mc') {
+                    const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                    if (selected && parseInt(selected.value) === q.a) {
+                        isCorrect = true;
+                    }
+                    userAns = selected ? q.options[selected.value] : "(Chưa chọn)";
+                    // Display correct text if wrong
+                    if (!isCorrect) userAns = q.options[q.a]; 
+                } else {
+                    const input = document.getElementById(`q-input-${i}`);
+                    const val = input.value.trim().toLowerCase();
+                    
+                    if (q.accept) {
+                        // Check if answer is in accepted list
+                        if (q.accept.some(acc => val.includes(acc.toLowerCase()))) isCorrect = true;
+                    } else {
+                        if (val === q.a.toLowerCase()) isCorrect = true;
+                    }
+                    userAns = q.a;
+                }
+
+                if (isCorrect) {
+                    score++;
+                    ansDiv.className = "mt-4 p-3 rounded-lg text-sm font-medium bg-green-50 text-green-700 border border-green-200";
+                    ansDiv.innerHTML = `<i class="fa-solid fa-circle-check mr-2"></i> Chính xác!`;
+                } else {
+                    ansDiv.className = "mt-4 p-3 rounded-lg text-sm font-medium bg-red-50 text-red-700 border border-red-200";
+                    ansDiv.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2"></i> Sai rồi. Đáp án đúng: <span class="font-bold underline decoration-red-400 decoration-2 underline-offset-2">${userAns}</span>`;
+                }
+            });
+
+            const scoreDiv = document.getElementById('final-score');
+            scoreDiv.classList.remove('hidden');
+            const percent = (score/questions.length*100).toFixed(0);
+            
+            let msg = percent >= 80 ? "Xuất sắc! 🎉" : (percent >= 50 ? "Khá tốt! 👍" : "Cố gắng hơn nhé! 💪");
+            
+            scoreDiv.innerHTML = `
+                <div class="text-4xl font-bold ${percent >= 80 ? 'text-green-600' : 'text-blue-600'}">${score}/${questions.length}</div>
+                <div class="text-gray-500 font-medium mt-1">(${percent}%) - ${msg}</div>
+            `;
+            
+            // Scroll to bottom result
+            scoreDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function switchTab(tab) {
+            // Hide all sections
+            ['reading', 'vocab', 'quiz'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                
+                // Desktop tabs
+                const dtBtn = document.getElementById(`tab-${t}`);
+                if(dtBtn) {
+                    dtBtn.classList.remove('tab-active', 'text-blue-600', 'bg-blue-50');
+                    dtBtn.classList.add('text-gray-500', 'border-transparent');
+                }
+                
+                // Mobile tabs
+                const mbBtn = document.getElementById(`tab-${t}-m`);
+                if(mbBtn) {
+                    mbBtn.classList.remove('tab-active', 'text-blue-600');
+                    mbBtn.classList.add('text-gray-500');
+                }
+            });
+
+            // Show active section
+            document.getElementById(`section-${tab}`).classList.remove('hidden');
+            
+            // Activate desktop tab
+            const activeDtBtn = document.getElementById(`tab-${tab}`);
+            if(activeDtBtn) {
+                activeDtBtn.classList.add('tab-active', 'text-blue-600', 'bg-blue-50');
+                activeDtBtn.classList.remove('text-gray-500', 'border-transparent');
+            }
+
+            // Activate mobile tab
+            const activeMbBtn = document.getElementById(`tab-${tab}-m`);
+            if(activeMbBtn) {
+                activeMbBtn.classList.add('tab-active', 'text-blue-600');
+                activeMbBtn.classList.remove('text-gray-500');
+            }
+        }
+
+        // Init
+        window.onload = () => {
+            changeLesson(); // Load default
+            
+            // Pre-load voices
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+            }
+        };
+    </script>
+</body>
+</html>
